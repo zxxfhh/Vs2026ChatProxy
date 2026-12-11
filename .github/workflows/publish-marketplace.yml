@@ -5,6 +5,8 @@ name: Publish Marketplace
 #   VSCE_PAT —— Azure DevOps PAT（Scope: Marketplace → Manage），publisher 需先在
 #               https://marketplace.visualstudio.com/manage 注册为 zxxfhh
 #   OVSX_PAT —— （可选）Open VSX 令牌，https://open-vsx.org 设置页生成
+# 注意：secrets 不能用在 step 级 if 表达式里（GitHub 会判整个文件解析失败，
+# 每次 push 都生成一个 0 job 的失败运行），判断一律放进 env + run 里做。
 
 on:
   workflow_dispatch:
@@ -28,11 +30,23 @@ jobs:
 
       - name: Publish to VS Code Marketplace
         working-directory: vscode-extension
-        run: npx vsce publish --allow-missing-repository -p ${{ secrets.VSCE_PAT }}
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then
+            echo "::error::缺少 VSCE_PAT secret（Settings → Secrets and variables → Actions）"
+            exit 1
+          fi
+          npx vsce publish --allow-missing-repository -p "$VSCE_PAT"
 
       - name: Publish to Open VSX (optional)
-        if: ${{ secrets.OVSX_PAT != '' }}
         working-directory: vscode-extension
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
+          if [ -z "$OVSX_PAT" ]; then
+            echo "OVSX_PAT 未配置，跳过 Open VSX 发布"
+            exit 0
+          fi
           npm install -g ovsx
-          ovsx publish --pat ${{ secrets.OVSX_PAT }}
+          ovsx publish --pat "$OVSX_PAT"
