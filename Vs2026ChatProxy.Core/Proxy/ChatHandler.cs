@@ -252,7 +252,9 @@ namespace Vs2026ChatProxy.Proxy
                         // 累积 tool call delta（参考 CopilotProxy 的 tcBuilders 机制）
                         foreach (var tc in chunk.ToolCalls)
                         {
-                            var idx = 0; // 简化：单 tool call
+                            // 按 index 分开累积：并行工具调用（一次回多个）靠它区分，
+                            // 混在一起会把两份参数拼成一个非法 JSON
+                            var idx = tc.Index > 0 ? tc.Index : 0;
                             if (!tcBuilders.TryGetValue(idx, out var existing))
                             {
                                 existing = ("", "function", "", "");
@@ -336,7 +338,21 @@ namespace Vs2026ChatProxy.Proxy
                         await SseWriter.WriteEventAsync(body, SseWriter.CreateContentChunk(chunkId, displayModel, fullContent.ToString()), ct);
                         await SseWriter.FlushAsync(body, ct);
                     }
+                    // 打印被丢弃的原始调用，方便定位是哪一个工具、什么参数被规范化拒收
+                    foreach (var kv in tcBuilders.OrderBy(kv => kv.Key))
+                    {
+                        var argsPreview = kv.Value.arguments?.Length > 120
+                            ? kv.Value.arguments.Substring(0, 120) + "..."
+                            : kv.Value.arguments;
+                        onLog?.Invoke($"   🗑️ 丢弃 tool_call[{kv.Key}]: name=\"{kv.Value.name}\" args={argsPreview}");
+                    }
                     onLog?.Invoke($"   ⚠️ tool_calls 规范化后为空，回退为 stop");
+                    // 连文本也没有时补个空白，避免完全空响应触发 VS 无限重试
+                    if (fullContent.Length == 0)
+                    {
+                        await SseWriter.WriteEventAsync(body, SseWriter.CreateContentChunk(chunkId, displayModel, " "), ct);
+                        await SseWriter.FlushAsync(body, ct);
+                    }
                     await SseWriter.WriteEventAsync(body, SseWriter.CreateFinishChunk(chunkId, displayModel, "stop"), ct);
                     await SseWriter.FlushAsync(body, ct);
                 }

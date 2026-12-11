@@ -30,6 +30,14 @@ namespace Vs2026ChatProxy.Providers
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";
         public string Arguments { get; set; } = "";
+
+        /// <summary>
+        /// 流式 delta 中的 tool_calls[].index —— 并行工具调用的序号。
+        /// 同一次回复里模型可能同时发多个工具调用（index 0、1…），
+        /// 累积时必须按 index 分开，否则参数会被拼到一起变成非法 JSON。
+        /// 非流式响应里每个工具调用是独立对象，保持默认 0。
+        /// </summary>
+        public int Index { get; set; } = 0;
     }
 
     // ── 推理级别 ─────────────────────────────────────────────

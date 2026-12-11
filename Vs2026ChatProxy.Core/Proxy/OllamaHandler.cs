@@ -250,7 +250,8 @@ namespace Vs2026ChatProxy.Proxy
                 {
                     foreach (var tc in chunk.ToolCalls)
                     {
-                        var idx = 0;
+                        // 按 index 分开累积（与 ChatHandler 一致），并行工具调用不能混装
+                        var idx = tc.Index > 0 ? tc.Index : 0;
                         var id = tc.Id ?? "";
                         var name = tc.Name ?? "";
 

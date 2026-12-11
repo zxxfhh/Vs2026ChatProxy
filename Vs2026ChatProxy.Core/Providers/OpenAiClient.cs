@@ -264,7 +264,9 @@ namespace Vs2026ChatProxy.Providers
                     {
                         Id = tc["id"]?.ToString() ?? "",
                         Name = tc["function"]?["name"]?.ToString() ?? "",
-                        Arguments = tc["function"]?["arguments"]?.ToString() ?? ""
+                        Arguments = tc["function"]?["arguments"]?.ToString() ?? "",
+                        // 并行工具调用靠 index 区分（智谱 glm-5.4 实测一次回两个 index 0/1）
+                        Index = tc["index"]?.Type == JTokenType.Integer ? tc["index"]!.Value<int>() : 0
                     }).ToList();
                 }
 

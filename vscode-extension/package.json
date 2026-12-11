@@ -2,7 +2,7 @@
   "name": "vs2026-chat-proxy",
   "displayName": "VsChatProxy — 自定义模型代理",
   "description": "内置代理程序，装完即用：状态栏启停、代理窗口配置供应商、把代理的模型一键写入 VS Code 聊天模型（Custom Endpoint）",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "publisher": "zxxfhh",
   "license": "MIT",
   "icon": "icon.png",
