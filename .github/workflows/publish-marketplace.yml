@@ -42,10 +42,10 @@ jobs:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
           if (-not $env:VSCE_PAT) {
-            Write-Output "::error::缺少 VSCE_PAT secret（Settings → Secrets and variables → Actions）"
-            exit 1
+            Write-Output "::warning::未配置 VSCE_PAT，跳过 Marketplace 发布（本次仅做构建+测试冒烟）"
+          } else {
+            npx vsce publish --allow-missing-repository -p "$env:VSCE_PAT"
           }
-          npx vsce publish --allow-missing-repository -p "$env:VSCE_PAT"
 
       - name: Publish to Open VSX (optional)
         working-directory: vscode-extension
